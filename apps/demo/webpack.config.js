@@ -47,6 +47,9 @@ module.exports = (env) => {
         // E2E smoke flag: build with IA_E2E=true to boot the SDK-init smoke page
         // (see app.ts + src/e2e/smoke-page.*) instead of the demo.
         IA_E2E: JSON.stringify(process.env.IA_E2E === 'true'),
+        // Native SDK branch a "Native SDK from branch" CI build was compiled against
+        // (empty for a normal released build). The CI deploy step exports it.
+        IA_NATIVE_BRANCH: JSON.stringify(process.env.IA_NATIVE_BRANCH || ''),
       },
     ]);
   });

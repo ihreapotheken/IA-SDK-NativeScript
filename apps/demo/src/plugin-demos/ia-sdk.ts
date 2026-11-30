@@ -8,6 +8,7 @@ declare const APPSDK_ACCESS_KEY: string;
 declare const ANDROID_APPSDK_VERSION: string;
 declare const IOS_APPSDK_VERSION: string;
 declare const APPSDK_SERVER_ENV: string;
+declare const IA_NATIVE_BRANCH: string;
 
 const SERVER_ENVIRONMENTS: Record<string, IaSdkBase.ServerEnvironment> = {
   development: IaSdkBase.ServerEnvironment.Development,
@@ -67,6 +68,9 @@ export class DemoModel extends DemoSharedIaSdk {
 
   // Home-screen labels truncate long names, so the environment is repeated here where it is always legible.
   platformLine = `NativeScript · ${isIOS ? 'iOS' : 'Android'} AppSDK ${isIOS ? IOS_APPSDK_VERSION : ANDROID_APPSDK_VERSION} · ${serverEnvironmentLabel}`;
+
+  // Only set for a "Native SDK from branch" CI build; empty for normal released builds.
+  nativeBranchLine = IA_NATIVE_BRANCH ? `Native SDK branch · ${IA_NATIVE_BRANCH}` : '';
 
   sections: DemoSection[] = [
     section('Prescriptions', [['Launch Dermanostic Experience', 'Initializes, sets the guest user and transfers sample prescriptions', () => this.launchDermanosticExperience()]]),
