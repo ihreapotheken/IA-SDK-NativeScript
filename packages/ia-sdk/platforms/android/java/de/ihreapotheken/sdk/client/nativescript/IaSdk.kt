@@ -1,12 +1,15 @@
 package de.ihreapotheken.sdk.client.nativescript
 
 import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.lifecycle.MutableLiveData
 import androidx.navigation.NavOptionsBuilder
 import de.ihreapotheken.sdk.integrations.api.IaSdk
 import de.ihreapotheken.sdk.core.api.PresentationMode
+import de.ihreapotheken.sdk.core.api.SdkFeatureProvider
 import de.ihreapotheken.sdk.core.api.listener.HandlingDecision
 import de.ihreapotheken.sdk.integrations.api.view.IaSdkActivity
 import de.ihreapotheken.sdk.integrations.api.view.IaScreen
@@ -32,6 +35,7 @@ import de.ihreapotheken.sdk.core.ui.theme.IAUIConfiguration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class IaSdk {
     private lateinit var sdkModule: IaSdk
@@ -169,7 +173,10 @@ class IaSdk {
     }
 
     /**
-     * Forwards a collection of prescriptions with the ia.de backend service. 
+     * Forwards a collection of prescriptions with the ia.de backend service.
+     *
+     * Reports back to JS exactly once: success when the prescriptions are in the cart, or an error
+     * message when the transfer fails, can't start, or its screen is closed before it finishes.
      */
     fun transferPrescriptions(
         context: Context,
@@ -179,6 +186,12 @@ class IaSdk {
         orderId: String?,
     ) {
         val channelId = "TRANSFER_PRESCRIPTIONS_EVENT"
+        val activity = context as Activity
+        if (SdkFeatureProvider.orderingFeatureProvider == null) {
+            // The SDK would only show a "not included in your subscription" message and never report back.
+            notifyJs(channelId, "Ordering isn't available. Is the ordering module registered and entitled?", context)
+            return
+        }
         sdkModule.ordering.deleteCart()
         IaSdk.ordering.setCheckoutListener(
             object : CheckoutListener {
@@ -190,8 +203,23 @@ class IaSdk {
                 }
             }
         )
-        sdkModule.ordering.transferPrescriptions(
-            context = context as Activity,
+
+        // The SDK can report several outcomes, but the JS promise settles once.
+        val hasReplied = AtomicBoolean(false)
+        lateinit var transferScreenWatcher: TransferScreenWatcher
+        fun reply(message: String) {
+            transferScreenWatcher.stop()
+            sdkModule.ordering.setCartListener(null)
+            if (!hasReplied.getAndSet(true)) notifyJs(channelId, message, context)
+        }
+        // Closing the transfer screen, during the prerequisites or the upload, cancels the transfer
+        // without a listener event.
+        transferScreenWatcher = TransferScreenWatcher(activity.application) {
+            reply("The transfer screen was closed before the transfer finished.")
+        }
+
+        val isStarted = sdkModule.ordering.transferPrescriptions(
+            context = activity,
             transferPrescriptionRequest = TransferPrescriptionRequest(
                 images?.map { ImagePrescription(it) },
                 pdfs?.map { PdfPrescription(PrescriptionInsuranceType.PRIVATE, it) },
@@ -200,17 +228,68 @@ class IaSdk {
             ),
             transferPrescriptionListener = object : TransferPrescriptionListener {
                 override fun onTransferPrescriptionEvent(event: TransferPrescriptionEvent): HandlingDecision {
+                    if (event is TransferPrescriptionEvent.Loading) {
+                        // In full flow the SDK reports no success: it opens the cart, which reports
+                        // the updated cart.
+                        sdkModule.ordering.setCartListener { _, _, _ -> reply("success") }
+                    }
                     if (event is TransferPrescriptionEvent.Success) {
-                        notifyJs(channelId, "success", context)
+                        reply("success")
                     }
                     if (event is TransferPrescriptionEvent.Failed) {
-                        notifyJs(channelId, event.errorMessage, context)
+                        reply(event.errorMessage)
                     }
                     return HandlingDecision.PERFORM_DEFAULT
                 }
             },
             presentationMode = PresentationMode.FULL_FLOW,
         )
+        // The SDK returns false without calling the listener, for example before it's initialized.
+        if (!isStarted) {
+            reply("The SDK couldn't start the prescription transfer. Is it initialized?")
+        }
+    }
+
+    /**
+     * Watches the first SDK screen that opens after it's created, the prescription transfer's, and
+     * calls [onClosed] when that screen closes for good. A screen recreated after a configuration
+     * change is watched again.
+     */
+    private class TransferScreenWatcher(
+        private val application: Application?,
+        private val onClosed: () -> Unit,
+    ) : Application.ActivityLifecycleCallbacks {
+        private var transferScreen: Activity? = null
+
+        init {
+            application?.registerActivityLifecycleCallbacks(this)
+        }
+
+        fun stop() {
+            application?.unregisterActivityLifecycleCallbacks(this)
+            transferScreen = null
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+            if (transferScreen == null && activity.javaClass.name.startsWith("de.ihreapotheken.sdk.")) {
+                transferScreen = activity
+            }
+        }
+
+        override fun onActivityDestroyed(activity: Activity) {
+            if (activity !== transferScreen) return
+            transferScreen = null
+            if (activity.isFinishing) {
+                stop()
+                onClosed()
+            }
+        }
+
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
     }
 
     fun startDashboardActivity(

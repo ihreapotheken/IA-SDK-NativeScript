@@ -1,6 +1,24 @@
 import { IaSdkBase, OrderCodes, OrderSignatureListener } from './types';
 import { Application, Utils } from '@nativescript/core';
 
+/**
+ * Calls [completionHandler] with the next result the native side broadcasts on [channel].
+ *
+ * A receiver left over from an earlier call is replaced first: NativeScript would keep it
+ * registered alongside the new one, and its stale callback would then unregister the new one
+ * before it hears the result.
+ */
+function listenOnce(channel: string, completionHandler: (e: any) => void): void {
+  Application.android.unregisterBroadcastReceiver(channel);
+  Application.android.registerBroadcastReceiver(channel, (context, intent) => {
+    const message = intent.getStringExtra('data');
+    Application.android.unregisterBroadcastReceiver(channel);
+    setTimeout(() => {
+      completionHandler(message);
+    }, 0);
+  });
+}
+
 export class IaSdkAndroid extends IaSdkBase {
   private static _instance: IaSdkAndroid | null = null;
 
@@ -31,37 +49,19 @@ export class IaSdkAndroid extends IaSdkBase {
   }
 
   initIaSdk(accessKey: string, clientId: string, serverEnvironment: string, analyticsEnabled: boolean, completionHandler: (e: any) => void): void {
-    Application.android.registerBroadcastReceiver('INIT_EVENT', (context, intent) => {
-      const message = intent.getStringExtra('data');
-      Application.android.unregisterBroadcastReceiver('INIT_EVENT');
-      setTimeout(() => {
-        completionHandler(message);
-      }, 0);
-    });
+    listenOnce('INIT_EVENT', completionHandler);
     // Cast: typings still describe the pre-`analyticsEnabled` 4-arg overload; the Kotlin
     // side accepts the 5th arg. NS dispatches via JNI at runtime.
     (this.iaSdk as any).initIaSdk(Utils.android.getCurrentActivity(), accessKey, clientId, serverEnvironment, analyticsEnabled);
   }
 
   setGuestUserData(salutation: IaSdkBase.Salutation, firstName: string, lastName: string, email: string, phoneNumberCountryCode: number, phoneNumberWithoutCountryCode: number, completionHandler: (e: any) => void): void {
-    Application.android.registerBroadcastReceiver('SET_GUEST_DATA_EVENT', (context, intent) => {
-      const message = intent.getStringExtra('data');
-      Application.android.unregisterBroadcastReceiver('SET_GUEST_DATA_EVENT');
-      setTimeout(() => {
-        completionHandler(message);
-      }, 0);
-    });
+    listenOnce('SET_GUEST_DATA_EVENT', completionHandler);
     this.iaSdk.setGuestUserData(Utils.android.getCurrentActivity(), salutation, firstName, lastName, email, phoneNumberCountryCode.toString(), phoneNumberWithoutCountryCode.toString());
   }
 
   transferPrescriptions(images: Array<string> | null, pdfs: Array<string> | null, codes: Array<String> | null, orderId: string | null, completionHandler: (e: any) => void): void {
-    Application.android.registerBroadcastReceiver('TRANSFER_PRESCRIPTIONS_EVENT', (context, intent) => {
-      const message = intent.getStringExtra('data');
-      Application.android.unregisterBroadcastReceiver('TRANSFER_PRESCRIPTIONS_EVENT');
-      setTimeout(() => {
-        completionHandler(message);
-      }, 0);
-    });
+    listenOnce('TRANSFER_PRESCRIPTIONS_EVENT', completionHandler);
     const imagesArrayList = new java.util.ArrayList();
     for (const imageBase64 of images) {
       const bytes = android.util.Base64.decode(imageBase64, android.util.Base64.DEFAULT);
@@ -90,57 +90,27 @@ export class IaSdkAndroid extends IaSdkBase {
   }
 
   logout(completionHandler: (e: any) => void): void {
-    Application.android.registerBroadcastReceiver('LOGOUT_EVENT', (context, intent) => {
-      const message = intent.getStringExtra('data');
-      Application.android.unregisterBroadcastReceiver('TRANSFER_PRESCRIPTIONS_EVENT');
-      setTimeout(() => {
-        completionHandler(message);
-      }, 0);
-    });
+    listenOnce('LOGOUT_EVENT', completionHandler);
     this.iaSdk.logout(Utils.android.getCurrentActivity());
   }
 
   transferSDKv1UserData(completionHandler: (e: any) => void): void {
-    Application.android.registerBroadcastReceiver('TRANSFER_SDK_V1_USER_DATA_EVENT', (context, intent) => {
-      const message = intent.getStringExtra('data');
-      Application.android.unregisterBroadcastReceiver('TRANSFER_SDK_V1_USER_DATA_EVENT');
-      setTimeout(() => {
-        completionHandler(message);
-      }, 0);
-    });
+    listenOnce('TRANSFER_SDK_V1_USER_DATA_EVENT', completionHandler);
     this.iaSdk.transferSDKv1UserData(Utils.android.getCurrentActivity());
   }
 
   setPharmacyId(pharmacyId: string, completionHandler: (e: any) => void): void {
-    Application.android.registerBroadcastReceiver('SET_PHARMACY_ID_EVENT', (context, intent) => {
-      const message = intent.getStringExtra('data');
-      Application.android.unregisterBroadcastReceiver('SET_PHARMACY_ID_EVENT');
-      setTimeout(() => {
-        completionHandler(message);
-      }, 0);
-    });
+    listenOnce('SET_PHARMACY_ID_EVENT', completionHandler);
     this.iaSdk.setPharmacyId(Utils.android.getCurrentActivity(), pharmacyId);
   }
 
   clearCart(completionHandler: (e: any) => void): void {
-    Application.android.registerBroadcastReceiver('CLEAR_CART_EVENT', (context, intent) => {
-      const message = intent.getStringExtra('data');
-      Application.android.unregisterBroadcastReceiver('CLEAR_CART_EVENT');
-      setTimeout(() => {
-        completionHandler(message);
-      }, 0);
-    });
+    listenOnce('CLEAR_CART_EVENT', completionHandler);
     this.iaSdk.clearCart(Utils.android.getCurrentActivity());
   }
 
   clearPharmacy(completionHandler: (e: any) => void): void {
-    Application.android.registerBroadcastReceiver('CLEAR_PHARMACY_EVENT', (context, intent) => {
-      const message = intent.getStringExtra('data');
-      Application.android.unregisterBroadcastReceiver('CLEAR_PHARMACY_EVENT');
-      setTimeout(() => {
-        completionHandler(message);
-      }, 0);
-    });
+    listenOnce('CLEAR_PHARMACY_EVENT', completionHandler);
     this.iaSdk.clearPharmacy(Utils.android.getCurrentActivity());
   }
 
