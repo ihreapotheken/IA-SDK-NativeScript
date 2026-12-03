@@ -176,10 +176,16 @@ class NSCIaSdk: NSObject {
     }
   }
 
+  /**
+   * Presents the dashboard and reports back once it is shown, like Android, rather than when it
+   * is closed: JS waits on the completion, so a call that never completes leaves the caller
+   * waiting for good.
+   */
   public func startDashboardActivity(
     completionHandler: @escaping (String?) -> Void,
   ) {
     IaClientViews.startScreen.iaScreen().present()
+    completionHandler(nil)
   }
 
   public func finishAllActivities(

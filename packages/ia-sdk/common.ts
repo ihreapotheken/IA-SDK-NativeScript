@@ -255,13 +255,17 @@ export class IaSdk extends Observable {
   }
 
   /**
-   * Transfers user data from SDK v1 to the current SDK. iOS only.
+   * Transfers user data from SDK v1 to the current SDK.
    */
   transferSDKv1UserData(): Promise<void> {
     return new Promise((resolve, reject) => {
       if (isAndroid) {
         IaSdkAndroid.instance.transferSDKv1UserData((e: any) => {
-          reject(e);
+          if (e == 'success') {
+            resolve();
+          } else {
+            reject(e);
+          }
         });
       }
       if (isIOS) {
