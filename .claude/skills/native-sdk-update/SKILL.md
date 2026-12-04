@@ -1,6 +1,6 @@
 ---
 name: native-sdk-update
-description: Update the NativeScript plugin to a new native ia.de AppSDK version (Android + iOS) on its own branch. Bumps ANDROID_APPSDK_VERSION/IOS_APPSDK_VERSION in packages/ia-sdk/.env, tests against the newest published or pre-release (beta/rc) native build of that version, adapts the plugin to the native public API changes, builds the demo app on both platforms and commits. Use when asked to update, bump or move the plugin to a native SDK version. The "Native SDK update (agent)" workflow runs it on the self-hosted runner.
+description: Update the NativeScript plugin to a new native ia.de AppSDK version (Android + iOS) on its own branch. Bumps ANDROID_APPSDK_VERSION/IOS_APPSDK_VERSION in packages/ia-sdk/.env, tests against the newest published or pre-release (beta/rc) native build of that version, adapts the plugin to the native public API changes, adds a demo-app test utility for every new API, builds the demo app on both platforms and commits. Use when asked to update, bump or move the plugin to a native SDK version. The "Native SDK update (agent)" workflow runs it on the self-hosted runner.
 ---
 
 # Native SDK update
@@ -20,7 +20,8 @@ In CI (`NATIVE_SDK_UPDATE_CI=1`) the workflow has already done steps 1–3 and e
 `NATIVE_SDK_VERSION`, `NATIVE_SDK_PREVIOUS_VERSION`, `ANDROID_TEST_VERSION`/`_MODE`/`_REF`,
 `IOS_TEST_VERSION`/`_MODE`/`_REF`, `DEV_ANDROID_DIR`, `DEV_IOS_DIR`,
 `NATIVE_SDK_UPDATE_REPORT` and, for a local iOS build, `IA_LOCAL_SPM_PATH`. Start at step 4
-and don't redo the earlier steps.
+and don't redo the earlier steps. `NATIVE_SDK_QUALITY_CHECK` is the quality check script, and a
+second agent reviews the result after you (see "Review").
 
 ## Rules
 
@@ -79,18 +80,74 @@ and don't redo the earlier steps.
    - If the TypeScript code calls native classes directly, regenerate the typings
      (`scripts/generate-typings.sh`) only when they are missing the new API.
    - Update `packages/ia-sdk/README.md` for any changed behavior.
-6. **Build the demo app on both platforms** and fix until both pass (`npm install` first):
+6. **Add a test utility in the demo app for every new or changed API**, so QA can try it in
+   the deployed demo (`apps/demo/src/plugin-demos/ia-sdk.ts` and `ia-sdk.xml`). Each one is a
+   row or setting whose title names the feature:
+   - a method: a row `[title, subtitle, action]` in the matching `section(...)` of
+     `DemoModel.sections` that calls it; show a returned value with `alert`, like the demo's
+     other feedback;
+   - a configuration option: set it where `initialize()` configures the SDK
+     (`configureIaSdk` / `initIaSdk`), and when QA needs both values, add a row that switches
+     it before initializing;
+   - a callback or event: a listener in the `DemoModel` constructor that shows it, like the
+     order signature listener.
+7. **Improve existing code** where it helps the update, in separate commits prefixed like the
+   repo's history (`fix:`, `refactor:`, `docs:`):
+   - bugs or platform mismatches in the code you touch, native APIs that are already proxied
+     but mapped incompletely, outdated docs or comments, and TODOs in that area (for example
+     an option the demo hardcodes instead of letting QA switch it);
+   - keep the public API compatible unless it is wrong, and keep every change small and easy
+     to review: no repo-wide reformatting, renames or rewrites;
+   - list every improvement and its reason in the report.
+8. **Build the demo app on both platforms** and fix until both pass (`npm install` first):
    - Android: `rm -f packages/ia-sdk/platforms/android/ia_sdk.aar` (otherwise the CLI reuses
      the plugin AAR compiled against the old SDK), then `cd apps/demo && ns build android`
    - iOS: `cd apps/demo && ns build ios --for-device=false` (needs the `xcodeproj` gem)
    - If a build fails because of the native SDK itself (not the plugin), stop and report it.
-7. **Commit** the code changes by path, with messages like the repo's history
+9. **Quality check.** Run `bash scripts/ci/quality-check.sh` (in CI the workflow's copy,
+   `bash "$NATIVE_SDK_QUALITY_CHECK"`, which compares with the run's base branch) and fix what
+   it reports. It checks Prettier formatting only in new files and in files that were
+   formatted on the base: run `node_modules/.bin/prettier --write` on those you changed, and
+   leave the older unformatted files it lists as skipped (the demo's main page) as they are.
+   Then review your own diff
+   (`git diff origin/develop...HEAD` plus the working tree) against these rules and the native
+   API changes: every new API proxied on both platforms where the SDKs have it, each with its
+   demo test utility, docs updated, nothing unrelated. In CI a second agent reviews it again
+   after you (see "Review" below) and the workflow runs the quality check as a gate.
+10. **Commit** the code changes by path, with messages like the repo's history
    (e.g. `fix: align wrapper with native 2.11.0 API`). The committed `.env` must still hold
    `VERSION` (check `git show HEAD:packages/ia-sdk/.env`).
-8. **Report.** Write Markdown to `$NATIVE_SDK_UPDATE_REPORT` (default
+11. **Report.** Write Markdown to `$NATIVE_SDK_UPDATE_REPORT` (default
    `native-sdk-update-report.md` in the system temp dir, never inside the repo):
    - the target version and the builds tested against (`*_version`, `*_mode`, `*_ref`);
    - the native API changes found, and for each, what the plugin does about it (or why
      nothing is needed);
+   - a table of every new or changed wrapper API: the API, the change in the wrapper, and its
+     test utility in the demo (tab or section, and the button or setting title);
+   - the improvements to existing code, each with its reason;
+   - the quality check result;
    - the build results per platform;
    - open points for the reviewer (native bugs, APIs not proxied on purpose, follow-ups).
+
+## Review (the quality check agent in CI)
+
+After the update agent, the workflow starts a second agent with a fresh context to review the
+branch like a strict reviewer and fix what is wrong. When you are that agent:
+
+1. Read the report and `git diff <base>...HEAD`. Check the native API changes yourself (step 4)
+   rather than trusting the report.
+2. Check that:
+   - every host-facing native API change is handled: proxied on both platforms where the SDKs
+     have it, or the report explains why not;
+   - every new or changed wrapper API has a demo test utility (step 6) that calls it with
+     sensible arguments and shows the result or the effect;
+   - mappings match the native types (names, nullability, units, enum values) on both
+     platforms, and follow the existing patterns (QA options included);
+   - docs and the CHANGELOG match the code;
+   - the rules above hold (no test pins, local paths or secrets; Git rules of CLAUDE.md);
+   - improvements are small, correct and listed; nothing unrelated changed.
+3. Fix what you find in new commits (e.g. `fix: review of the native 2.11.0 update`), then
+   rerun the quality check and the builds your fixes affect (step 8).
+4. Append a `## Quality check` section to the report: what you checked, what you fixed (with
+   the commits), and what is left for the human reviewer. Don't rewrite the rest of the report,
+   except to correct statements that are wrong.
