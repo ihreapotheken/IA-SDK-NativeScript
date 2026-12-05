@@ -40,8 +40,10 @@ The library is supported on both of the major mobile operating systems, with con
 - Xcode: `26.2`
 
 Since AppSDK 2.11.0, the SDK's iOS UI uses Liquid Glass on iOS 26 and later. The plugin doesn't expose the native
-`supportsLiquidGlass` switch, so the host app must not run in Liquid Glass compatibility mode
-(`UIDesignRequiresCompatibility` in `Info.plist`).
+`supportsLiquidGlass` switch, so in a host app that runs in compatibility mode (`UIDesignRequiresCompatibility` set to
+`true` in `Info.plist`), the SDK screens show some visual artifacts. See
+[Liquid Glass](https://github.com/ihreapotheken/IA-SDK-iOS/blob/main/Docs/iOSProjectSetup.md#4-liquid-glass) in the
+iOS Project Setup guide.
 
 ## 4. Client Setup
 
