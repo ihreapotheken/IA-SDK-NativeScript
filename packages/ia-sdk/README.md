@@ -39,6 +39,10 @@ The library is supported on both of the major mobile operating systems, with con
 - Minimum iOS Version: `15`
 - Xcode: `26.2`
 
+Since AppSDK 2.11.0, the SDK's iOS UI uses Liquid Glass on iOS 26 and later. The plugin doesn't expose the native
+`supportsLiquidGlass` switch, so the host app must not run in Liquid Glass compatibility mode
+(`UIDesignRequiresCompatibility` in `Info.plist`).
+
 ## 4. Client Setup
 
 ---
