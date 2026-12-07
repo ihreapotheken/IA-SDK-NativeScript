@@ -1,4 +1,4 @@
-import { Application, EventData, Label, Page, Utils } from '@nativescript/core';
+import { Application, EventData, isAndroid, Label, Page, Utils } from '@nativescript/core';
 import { IaSdk } from '@ihreapotheken/ia-sdk/common';
 import { IaSdkBase } from '@ihreapotheken/ia-sdk/types';
 
@@ -33,6 +33,11 @@ export function navigatedTo() {
 }
 
 function whenActivityReady(cb: () => void) {
+  // iOS has no Activity to wait for (and Application.android is undefined there).
+  if (!isAndroid) {
+    setTimeout(cb, 0);
+    return;
+  }
   const ready = () => !!(Utils.android && Utils.android.getCurrentActivity());
   if (ready()) {
     setTimeout(cb, 0);
