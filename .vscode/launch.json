@@ -1,0 +1,25 @@
+{
+  // Runs apps/demo from the repository root. Needs the NativeScript VS Code extension (nativescript.nativescript).
+  // To choose the simulator/emulator, start it before launching.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Demo: iOS",
+      "type": "nativescript",
+      "request": "launch",
+      "platform": "ios",
+      "appRoot": "${workspaceFolder}/apps/demo",
+      "sourceMaps": true,
+      "watch": true
+    },
+    {
+      "name": "Demo: Android",
+      "type": "nativescript",
+      "request": "launch",
+      "platform": "android",
+      "appRoot": "${workspaceFolder}/apps/demo",
+      "sourceMaps": true,
+      "watch": true
+    }
+  ]
+}
