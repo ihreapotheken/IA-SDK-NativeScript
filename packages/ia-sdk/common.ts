@@ -113,7 +113,9 @@ export class IaSdk extends Observable {
    * @param pdfs Base64-encoded PDF files.
    * @param codes JSON-encoded eRezept codes (e.g., `["{\"urls\":[\"Task\/test9ba2fee0d07e4ef2b6205f8012e1445b\/$accept?ac=5e24cc059ff244bdbb01efcccf834a6329bdac67a4a64733938fe1b799ac19a9\"]}"]`).
    * @param orderId Client order identifier forwarded in order to differentiate between orders on
-   * @param finishAction Specification for the AppSDK handling of successful prescription transaction.
+   * the ia.de backend.
+   *
+   * Pass `null` for any of `images`, `pdfs` or `codes` that has no entries.
    */
   transferPrescriptions(images: Array<string> | null, pdfs: Array<string> | null, codes: Array<string> | null, orderId: string | null): Promise<void> {
     return new Promise((resolve, reject) => {

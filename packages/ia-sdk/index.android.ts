@@ -63,17 +63,17 @@ export class IaSdkAndroid extends IaSdkBase {
   transferPrescriptions(images: Array<string> | null, pdfs: Array<string> | null, codes: Array<String> | null, orderId: string | null, completionHandler: (e: any) => void): void {
     listenOnce('TRANSFER_PRESCRIPTIONS_EVENT', completionHandler);
     const imagesArrayList = new java.util.ArrayList();
-    for (const imageBase64 of images) {
+    for (const imageBase64 of images ?? []) {
       const bytes = android.util.Base64.decode(imageBase64, android.util.Base64.DEFAULT);
       imagesArrayList.add(bytes);
     }
     const pdfsArrayList = new java.util.ArrayList();
-    for (const pdfBase64 of pdfs) {
+    for (const pdfBase64 of pdfs ?? []) {
       const bytes = android.util.Base64.decode(pdfBase64, android.util.Base64.DEFAULT);
       pdfsArrayList.add(bytes);
     }
     const codesArrayList = new java.util.ArrayList();
-    for (const codeList of codes) {
+    for (const codeList of codes ?? []) {
       codesArrayList.add(codeList);
     }
     this.iaSdk.transferPrescriptions(Utils.android.getCurrentActivity(), imagesArrayList, pdfsArrayList, codesArrayList, orderId);
