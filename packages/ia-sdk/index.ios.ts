@@ -46,16 +46,16 @@ export class IaSdkIOS extends IaSdkBase {
 
   transferPrescriptions(images: Array<string> | null, pdfs: Array<string> | null, codes: Array<string> | null, orderId: string | null, completionHandler: (e: any) => void): void {
     const nsDataImageArray = NSMutableArray.alloc().init();
-    for (const imageBase64 of images) {
+    for (const imageBase64 of images ?? []) {
       const data = NSData.alloc().initWithBase64EncodedStringOptions(imageBase64, NSDataBase64DecodingOptions.IgnoreUnknownCharacters);
       nsDataImageArray.addObject(data);
     }
     const nsDataPdfArray = NSMutableArray.alloc().init();
-    for (const pdfBase64 of pdfs) {
+    for (const pdfBase64 of pdfs ?? []) {
       const data = NSData.alloc().initWithBase64EncodedStringOptions(pdfBase64, NSDataBase64DecodingOptions.IgnoreUnknownCharacters);
       nsDataPdfArray.addObject(data);
     }
-    this.iaSdk.transferPrescriptionsWithImagesPdfsCodesOrderIdFinishActionCompletionHandler(nsDataImageArray, nsDataPdfArray, codes.flat(), orderId, 'noAction', completionHandler);
+    this.iaSdk.transferPrescriptionsWithImagesPdfsCodesOrderIdFinishActionCompletionHandler(nsDataImageArray, nsDataPdfArray, (codes ?? []).flat(), orderId, 'noAction', completionHandler);
   }
 
   startDashboardActivity(completionHandler: (e: any) => void): void {

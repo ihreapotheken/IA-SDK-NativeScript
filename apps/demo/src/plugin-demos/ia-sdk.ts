@@ -2,7 +2,7 @@ import { alert, EventData, isIOS, Observable, Page, View } from '@nativescript/c
 import { DemoSharedIaSdk } from '@demo/shared';
 import { IaSdk } from '@ihreapotheken/ia-sdk/common';
 import { IaSdkBase, OrderSignatureListener } from '@ihreapotheken/ia-sdk/types';
-import { sampleImages, samplePdfs } from './test-data';
+import { sampleCode, sampleImages, samplePdfs } from './test-data';
 
 declare const APPSDK_ACCESS_KEY: string;
 declare const ANDROID_APPSDK_VERSION: string;
@@ -73,7 +73,10 @@ export class DemoModel extends DemoSharedIaSdk {
   nativeBranchLine = IA_NATIVE_BRANCH ? `Native SDK branch · ${IA_NATIVE_BRANCH}` : '';
 
   sections: DemoSection[] = [
-    section('Prescriptions', [['Launch Dermanostic Experience', 'Initializes, sets the guest user and transfers sample prescriptions', () => this.launchDermanosticExperience()]]),
+    section('Prescriptions', [
+      ['Launch Dermanostic Experience', 'Initializes, sets the guest user and transfers sample prescriptions', () => this.launchDermanosticExperience()],
+      ['Transfer eRezept Code Only', 'Initializes and transfers only a code, with no images or PDFs', () => this.transferCodeOnly()],
+    ]),
     section('SDK', [
       ['Initialize', 'Needed before the other calls', () => this.initialize()],
       ['Start Dashboard', "The SDK's start screen", async () => this.iaSdk.startDashboardActivity()],
@@ -140,6 +143,11 @@ export class DemoModel extends DemoSharedIaSdk {
   async launchDermanosticExperience() {
     await this.initialize();
     await this.iaSdk.setGuestUserData(IaSdkBase.Salutation.NotDisclosed, 'First', 'Last', 'Email@email.com', 49, 24332442);
-    await this.iaSdk.transferPrescriptions(sampleImages, samplePdfs, ['{"urls":["Task\/test9ba2fee0d07e4ef2b6205f8012e1445b\/$accept?ac=5e24cc059ff244bdbb01efcccf834a6329bdac67a4a64733938fe1b799ac19a9"]}'], 'TEST_CODE');
+    await this.iaSdk.transferPrescriptions(sampleImages, samplePdfs, [sampleCode], 'TEST_CODE');
+  }
+
+  async transferCodeOnly() {
+    await this.initialize();
+    await this.iaSdk.transferPrescriptions(null, null, [sampleCode], 'TEST_CODE');
   }
 }
