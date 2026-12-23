@@ -60,7 +60,7 @@ export class IaSdkAndroid extends IaSdkBase {
     this.iaSdk.setGuestUserData(Utils.android.getCurrentActivity(), salutation, firstName, lastName, email, phoneNumberCountryCode.toString(), phoneNumberWithoutCountryCode.toString());
   }
 
-  transferPrescriptions(images: Array<string> | null, pdfs: Array<string> | null, codes: Array<String> | null, orderId: string | null, completionHandler: (e: any) => void): void {
+  transferPrescriptions(images: Array<string> | null, pdfs: Array<string> | null, codes: Array<string> | null, orderId: string | null, completionHandler: (e: any) => void): void {
     listenOnce('TRANSFER_PRESCRIPTIONS_EVENT', completionHandler);
     const imagesArrayList = new java.util.ArrayList();
     for (const imageBase64 of images ?? []) {
