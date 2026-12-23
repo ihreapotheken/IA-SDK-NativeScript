@@ -89,7 +89,7 @@ export class DemoModel extends DemoSharedIaSdk {
     section('Cart and user', [
       ['Clear Cart', 'Removes every prescription from the cart', async () => this.iaSdk.clearCart()],
       ['Transfer SDK v1 Data', 'Moves the user data of AppSDK v1', () => this.iaSdk.transferSDKv1UserData()],
-      ['Logout', 'Resets the user data, pharmacy and cart', async () => this.iaSdk.logout()],
+      ['Logout', 'Resets the user data, pharmacy and cart', () => this.logout()],
     ]),
   ];
 
@@ -149,5 +149,11 @@ export class DemoModel extends DemoSharedIaSdk {
   async transferCodeOnly() {
     await this.initialize();
     await this.iaSdk.transferPrescriptions(null, null, [sampleCode], 'TEST_CODE');
+  }
+
+  async logout() {
+    await this.iaSdk.logout();
+    // Not awaited, so the row's spinner stops while the alert is shown.
+    alert({ title: 'Logged out', message: 'User data, pharmacy and cart were reset.', okButtonText: 'OK' });
   }
 }
